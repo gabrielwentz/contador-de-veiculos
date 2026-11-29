@@ -1,0 +1,92 @@
+"""Rastreamento: liga as detecções de um quadro às do quadro seguinte.
+
+Sem rastreamento não há contagem confiável: um mesmo carro aparece em dezenas
+de quadros e precisa ser contado uma vez só. Cada veículo vira uma `Trilha`
+com um id estável ao longo do tempo.
+
+O ponto de partida sugerido é o rastreador por centroides (vizinho mais
+próximo com limite de distância). Melhorias possíveis, discutidas no
+Szeliski: predição de movimento com filtro de Kalman (Seção 7.3, "Dynamic
+snakes and CONDENSATION"), associação ótima (algoritmo húngaro,
+scipy.optimize.linear_sum_assignment), IoU entre bboxes, fluxo óptico
+(Seção 9.3) ou "tracking by detection" (Seção 9.4.4).
+
+Interface que o pipeline espera (não mude as assinaturas):
+
+    rast = RastreadorCentroides(parametros)
+    trilhas = rast.atualizar(deteccoes)   # -> lista de Trilha ativas
+"""
+
+from __future__ import annotations
+
+from collections import Counter, deque
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from .deteccao import Deteccao
+from .parametros import Parametros
+
+
+@dataclass
+class Trilha:
+    id: int
+    centroide: tuple[float, float]
+    bbox: tuple[int, int, int, int]
+    idade: int = 1                     # nº de quadros em que a trilha foi vista
+    frames_perdido: int = 0            # quadros consecutivos sem detecção associada
+    historico: deque = field(default_factory=lambda: deque(maxlen=50))
+    votos_classe: Counter = field(default_factory=Counter)  # classe de cada detecção associada
+    # estado usado pela contagem (contagem.py):
+    contada: bool = False
+    lado_anterior: int = 0             # último lado não nulo da linha (+1 / -1)
+    ponto_anterior: tuple[float, float] | None = None  # centroide em que lado_anterior foi medido
+
+    def __post_init__(self):
+        self.historico.append(self.centroide)
+
+    @property
+    def classe(self) -> str:
+        """Tipo do veículo: a classe mais frequente entre as detecções da trilha.
+
+        Votar ao longo dos quadros é mais estável do que confiar na classe de um
+        quadro só (o YOLO às vezes troca carro por caminhão em um quadro isolado).
+        """
+        if not self.votos_classe:
+            return "veiculo"
+        return self.votos_classe.most_common(1)[0][0]
+
+    @property
+    def visivel(self) -> bool:
+        """True se a trilha foi associada a uma detecção NESTE quadro."""
+        return self.frames_perdido == 0
+
+
+class RastreadorCentroides:
+    def __init__(self, parametros: Parametros):
+        self.p = parametros
+        self.trilhas: dict[int, Trilha] = {}
+        self.proximo_id = 1
+
+    def _nova_trilha(self, det: Deteccao) -> None:
+        self.trilhas[self.proximo_id] = Trilha(
+            id=self.proximo_id, centroide=det.centroide, bbox=det.bbox
+        )
+        self.trilhas[self.proximo_id].votos_classe[det.classe] += 1
+        self.proximo_id += 1
+
+    def atualizar(self, deteccoes: list[Deteccao]) -> list[Trilha]:
+        """Associa as detecções do quadro atual às trilhas existentes.
+
+        Ao final:
+          * trilhas associadas: centroide/bbox atualizados, idade += 1,
+            frames_perdido = 0, centroide acrescentado ao histórico e um voto
+            para a classe da detecção (trilha.votos_classe[det.classe] += 1);
+          * trilhas não associadas: frames_perdido += 1, e são removidas
+            quando passarem de self.p.max_frames_perdido;
+          * detecções não associadas: viram trilhas novas.
+        Retorna a lista de trilhas ainda ativas.
+        """
+        # >>> TODO: implemente a associação (ex.: guloso pelos pares mais próximos, respeitando self.p.distancia_maxima); a cada associação, registre o voto da classe em trilha.votos_classe
+        raise NotImplementedError("TODO — veja a instrução acima e o guia")
+        # <<< TODO

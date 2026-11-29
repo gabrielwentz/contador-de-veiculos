@@ -1,0 +1,8 @@
+# PyTorch só para CPU (bem menor que a versão com CUDA)
+--extra-index-url https://download.pytorch.org/whl/cpu
+opencv-python~=4.13.0
+numpy>=1.24
+matplotlib>=3.7
+pytest>=7
+# detector YOLO (tipo do veículo; instala o PyTorch)
+ultralytics>=8.3
