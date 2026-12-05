@@ -36,9 +36,12 @@ class EventoContagem:
 
 def lado_da_linha(p: Ponto, a: Ponto, b: Ponto, eps: float = 1e-9) -> int:
     """+1, -1 ou 0 conforme o lado de `p` em relação à reta orientada a -> b."""
-    # >>> TODO: use o produto vetorial do docstring do módulo
-    raise NotImplementedError("TODO — veja a instrução acima e o guia")
-    # <<< TODO
+    s = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+    if s > eps:
+        return 1
+    if s < -eps:
+        return -1
+    return 0
 
 
 def segmentos_se_cruzam(p0: Ponto, p1: Ponto, a: Ponto, b: Ponto) -> bool:
