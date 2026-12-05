@@ -46,9 +46,19 @@ def lado_da_linha(p: Ponto, a: Ponto, b: Ponto, eps: float = 1e-9) -> int:
 
 def segmentos_se_cruzam(p0: Ponto, p1: Ponto, a: Ponto, b: Ponto) -> bool:
     """True se o segmento p0-p1 intercepta o segmento a-b (extremidades inclusas)."""
-    # >>> TODO: dois segmentos se cruzam se os extremos de cada um estão em lados opostos (ou sobre) da reta do outro
-    raise NotImplementedError("TODO — veja a instrução acima e o guia")
-    # <<< TODO
+    d1 = lado_da_linha(p0, a, b)
+    d2 = lado_da_linha(p1, a, b)
+    d3 = lado_da_linha(a, p0, p1)
+    d4 = lado_da_linha(b, p0, p1)
+
+    if d1 == d2 == d3 == d4 == 0:
+        # tudo na mesma reta: cruzam se as projeções se sobrepõem
+        return (min(p0[0], p1[0]) <= max(a[0], b[0]) and min(a[0], b[0]) <= max(p0[0], p1[0])
+                and min(p0[1], p1[1]) <= max(a[1], b[1]) and min(a[1], b[1]) <= max(p0[1], p1[1]))
+
+    if d1 * d2 > 0 or d3 * d4 > 0:
+        return False
+    return True
 
 
 class ContadorLinha:
@@ -71,9 +81,25 @@ class ContadorLinha:
             que cai exatamente sobre a linha não faz o cruzamento escapar.
         """
         novos: list[EventoContagem] = []
-        # >>> TODO: para cada trilha, compare o lado atual com trilha.lado_anterior e registre o evento quando houver troca de lado cruzando o segmento
-        raise NotImplementedError("TODO — veja a instrução acima e o guia")
-        # <<< TODO
+        for t in trilhas:
+            if not t.visivel:
+                continue
+            lado = lado_da_linha(t.centroide, self.a, self.b)
+            if lado == 0:
+                continue
+
+            if (not t.contada
+                    and t.lado_anterior != 0
+                    and lado != t.lado_anterior
+                    and t.idade >= self.p.idade_minima
+                    and t.ponto_anterior is not None
+                    and segmentos_se_cruzam(t.ponto_anterior, t.centroide, self.a, self.b)):
+                sentido = "positivo" if lado > 0 else "negativo"
+                novos.append(EventoContagem(frame, t.id, sentido, t.centroide))
+                t.contada = True
+
+            t.lado_anterior = lado
+            t.ponto_anterior = t.centroide
         for ev in novos:
             self.total += 1
             self.por_sentido[ev.sentido] += 1
