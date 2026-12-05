@@ -95,7 +95,9 @@ class ContadorLinha:
                     and t.ponto_anterior is not None
                     and segmentos_se_cruzam(t.ponto_anterior, t.centroide, self.a, self.b)):
                 sentido = "positivo" if lado > 0 else "negativo"
-                novos.append(EventoContagem(frame, t.id, sentido, t.centroide))
+                ev = EventoContagem(frame, t.id, sentido, t.centroide)
+                if not self._repetido(ev, novos):
+                    novos.append(ev)
                 t.contada = True
 
             t.lado_anterior = lado
@@ -105,3 +107,18 @@ class ContadorLinha:
             self.por_sentido[ev.sentido] += 1
         self.eventos.extend(novos)
         return novos
+
+    def _repetido(self, ev: EventoContagem, novos: list[EventoContagem]) -> bool:
+        """True se outra trilha acabou de contar no mesmo ponto e no mesmo sentido.
+
+        Acontece quando o detector dá duas caixas para o mesmo veículo e o
+        rastreador cria duas trilhas para ele: as duas cruzam a linha juntas.
+        """
+        raio = self.p.distancia_maxima / 2
+        for outro in self.eventos[-10:] + novos:
+            if (outro.sentido == ev.sentido
+                    and ev.frame - outro.frame <= 3
+                    and abs(ev.ponto[0] - outro.ponto[0]) < raio
+                    and abs(ev.ponto[1] - outro.ponto[1]) < raio):
+                return True
+        return False

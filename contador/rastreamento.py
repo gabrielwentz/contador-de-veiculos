@@ -68,6 +68,19 @@ class RastreadorCentroides:
         self.trilhas: dict[int, Trilha] = {}
         self.proximo_id = 1
 
+    @staticmethod
+    def _posicao_prevista(t: Trilha) -> tuple[float, float]:
+        """Onde a trilha deve estar neste quadro, supondo velocidade constante.
+
+        Usa o deslocamento entre as duas últimas posições vistas. Se a trilha
+        ficou alguns quadros sem detecção, anda proporcionalmente mais.
+        """
+        if len(t.historico) < 2:
+            return t.centroide
+        (x0, y0), (x1, y1) = t.historico[-2], t.historico[-1]
+        passos = t.frames_perdido + 1
+        return (x1 + (x1 - x0) * passos, y1 + (y1 - y0) * passos)
+
     def _nova_trilha(self, det: Deteccao) -> None:
         self.trilhas[self.proximo_id] = Trilha(
             id=self.proximo_id, centroide=det.centroide, bbox=det.bbox
@@ -92,9 +105,15 @@ class RastreadorCentroides:
         dets_usadas: set[int] = set()
 
         if ids and deteccoes:
-            ct = np.array([self.trilhas[i].centroide for i in ids], dtype=float)
+            # distância até a última posição vista e até a posição prevista;
+            # vale a menor. A previsão segura veículos rápidos (ou vídeos com
+            # poucos FPS), e a última posição segura caixas que tremem (motos)
             cd = np.array([d.centroide for d in deteccoes], dtype=float)
-            dist = np.linalg.norm(ct[:, None, :] - cd[None, :, :], axis=2)
+            dist = None
+            for pos in (lambda t: t.centroide, self._posicao_prevista):
+                ct = np.array([pos(self.trilhas[i]) for i in ids], dtype=float)
+                d = np.linalg.norm(ct[:, None, :] - cd[None, :, :], axis=2)
+                dist = d if dist is None else np.minimum(dist, d)
 
             # pares em ordem crescente de distância (associação gulosa)
             for k in np.argsort(dist, axis=None):

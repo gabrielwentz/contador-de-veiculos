@@ -25,7 +25,7 @@ class Parametros:
     max_frames_perdido: int = 10       # quadros sem detecção antes de descartar a trilha
 
     # contagem
-    idade_minima: int = 3              # trilhas mais novas que isso não são contadas
+    idade_minima: int = 2              # trilhas mais novas que isso não são contadas
 
     # recorte
     margem_recorte: float = 0.1        # fração da caixa acrescentada em volta de cada recorte

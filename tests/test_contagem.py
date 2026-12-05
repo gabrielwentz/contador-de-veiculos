@@ -83,3 +83,14 @@ def test_eventos_registrados():
     assert len(cont.eventos) == 1
     ev = cont.eventos[0]
     assert ev.id_trilha == 7 and ev.sentido == "positivo" and ev.frame == 1
+
+
+def test_duas_trilhas_no_mesmo_veiculo_contam_uma_vez():
+    cont = ContadorLinha(A, B, Parametros(idade_minima=1))
+    a = Trilha(id=1, centroide=(50, 0), bbox=(0, 0, 1, 1))
+    b = Trilha(id=2, centroide=(55, 2), bbox=(0, 0, 1, 1))
+    cont.atualizar([a, b], 0)
+    a.centroide, b.centroide = (50, 20), (55, 18)
+    a.idade = b.idade = 2
+    cont.atualizar([a, b], 1)
+    assert cont.total == 1

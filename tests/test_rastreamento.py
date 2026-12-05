@@ -85,3 +85,13 @@ def test_classe_da_trilha_e_a_mais_votada():
     (t,) = r.trilhas.values()
     assert t.votos_classe["carro"] == 3 and t.votos_classe["caminhao"] == 2
     assert t.classe == "carro"
+
+
+def test_veiculo_rapido_mantem_id():
+    # anda 30 px por quadro, mais que distancia_maxima: só a previsão pela velocidade segura o id
+    r = RastreadorCentroides(Parametros(distancia_maxima=25))
+    r.atualizar([det(0, 0)])
+    r.atualizar([det(0, 20)])
+    for passo in range(1, 5):
+        r.atualizar([det(0, 20 + 30 * passo)])
+    assert len(r.trilhas) == 1
