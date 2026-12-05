@@ -36,9 +36,22 @@ def abrir_video(caminho: str | Path) -> tuple[cv2.VideoCapture, InfoVideo]:
     caminho = str(caminho)
     if not Path(caminho).exists():
         raise FileNotFoundError(caminho)
-    # >>> TODO: abra com cv2.VideoCapture (erro RuntimeError se não abrir); leia FPS, largura, altura e nº de quadros com cap.get(cv2.CAP_PROP_...); use 30 quando o FPS vier <= 0 ou > 240
-    raise NotImplementedError("TODO — veja a instrução acima e o guia")
-    # <<< TODO
+    cap = cv2.VideoCapture(caminho)
+    if not cap.isOpened():
+        raise RuntimeError(f"Não foi possível abrir o vídeo {caminho}")
+
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    if not fps or fps <= 0 or fps > 240:
+        fps = 30.0
+
+    info = InfoVideo(
+        caminho=caminho,
+        largura=int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)),
+        altura=int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)),
+        fps=float(fps),
+        total_frames=int(cap.get(cv2.CAP_PROP_FRAME_COUNT)),
+    )
+    return cap, info
 
 
 def ler_quadro(caminho: str | Path, indice: int = 0) -> np.ndarray:
@@ -59,9 +72,15 @@ def redimensionar(quadro: np.ndarray, largura: int) -> tuple[np.ndarray, float]:
 
     `largura <= 0` ou igual à atual: devolve o próprio quadro e fator 1.0.
     """
-    # >>> TODO: calcule fator = largura / largura_atual e a nova altura (arredondada); use cv2.resize com INTER_AREA para reduzir e INTER_LINEAR para ampliar
-    raise NotImplementedError("TODO — veja a instrução acima e o guia")
-    # <<< TODO
+    altura_atual, largura_atual = quadro.shape[:2]
+    if largura <= 0 or largura == largura_atual:
+        return quadro, 1.0
+
+    fator = largura / largura_atual
+    nova_altura = max(1, int(round(altura_atual * fator)))
+    interp = cv2.INTER_AREA if fator < 1 else cv2.INTER_LINEAR
+    menor = cv2.resize(quadro, (largura, nova_altura), interpolation=interp)
+    return menor, fator
 
 
 def criar_escritor(caminho: str | Path, fps: float, largura: int, altura: int) -> cv2.VideoWriter:
