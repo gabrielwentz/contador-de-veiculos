@@ -50,6 +50,7 @@ class DetectorYOLO:
             conf=self.p.confianca_minima,
             imgsz=self.p.tamanho_yolo,
             classes=list(CLASSES_VEICULO),
+            agnostic_nms=True,  # evita duas caixas (carro e caminhao) no mesmo veiculo
             verbose=False,
         )[0]
 
