@@ -19,6 +19,8 @@ Interface que o pipeline espera (não mude a assinatura):
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 
@@ -30,6 +32,19 @@ def recortar(quadro: np.ndarray, bbox: tuple[float, float, float, float], margem
     embaixo). O resultado nunca sai da imagem e nunca é vazio: a caixa tem
     pelo menos 1x1 pixel.
     """
-    # >>> TODO: amplie a caixa pela margem, limite às bordas do quadro e devolva quadro[y1:y2, x1:x2].copy()
-    raise NotImplementedError("TODO — veja a instrução acima e o guia")
-    # <<< TODO
+    altura, largura = quadro.shape[:2]
+    x, y, w, h = bbox
+    mx, my = margem * w, margem * h
+
+    x1 = math.floor(x - mx)
+    y1 = math.floor(y - my)
+    x2 = math.ceil(x + w + mx)
+    y2 = math.ceil(y + h + my)
+
+    # limita às bordas, garantindo pelo menos 1x1 pixel
+    x1 = min(max(x1, 0), largura - 1)
+    y1 = min(max(y1, 0), altura - 1)
+    x2 = min(max(x2, x1 + 1), largura)
+    y2 = min(max(y2, y1 + 1), altura)
+
+    return quadro[y1:y2, x1:x2].copy()
